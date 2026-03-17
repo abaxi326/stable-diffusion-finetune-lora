@@ -1,0 +1,55 @@
+model:
+  base_model: "stabilityai/stable-diffusion-xl-base-1.0"
+  # Use fp16-fixed VAE to avoid NaN with bf16 — highly recommended
+  vae_model: "madebyollin/sdxl-vae-fp16-fix"
+  dtype: "bf16"  # RTX 5050 (Blackwell) has native bf16 tensor cores
+
+lora:
+  rank: 4          # Keep low for 8GB VRAM. Increase to 8 if you have headroom.
+  alpha: 4         # alpha/rank = 1.0 gives neutral scaling
+  target_modules:
+    - "to_q"
+    - "to_k"
+    - "to_v"
+    - "to_out.0"
+    - "add_q_proj"   # SDXL cross-attn additional projections
+    - "add_k_proj"
+    - "add_v_proj"
+  dropout: 0.0
+
+training:
+  output_dir: "./output"
+  dataset_dir: "./dataset"
+  # Mode options:
+  #   "caption_pairs" — folder with image.png + image.txt caption files
+  #   "dreambooth"    — all images share instance_prompt; optionally uses prior preservation
+  mode: "caption_pairs"
+  instance_prompt: "photo of sks subject"   # dreambooth only
+  class_prompt: "photo of a subject"        # dreambooth prior preservation
+  num_class_images: 200                     # dreambooth only
+
+  resolution: 1024
+  batch_size: 1
+  gradient_accumulation_steps: 4   # effective batch = 4
+  num_epochs: 100
+  learning_rate: 1.0e-4
+  lr_scheduler: "cosine_with_restarts"  # options: cosine, cosine_with_restarts, constant
+  lr_num_cycles: 1
+  warmup_steps: 100
+  max_grad_norm: 1.0
+
+  mixed_precision: "bf16"
+  gradient_checkpointing: true
+  use_xformers: true
+
+  # Memory offloading — critical for 8GB VRAM
+  cache_latents: true           # Pre-encode all images to latents, move VAE to CPU
+  text_encoder_cpu_offload: true  # Keep text encoders on CPU, move to GPU only for encode
+
+  save_every_n_steps: 500
+  log_every_n_steps: 10
+  seed: 42
+
+  # Noise scheduler params
+  snr_gamma: null  # Set to 5.0 to enable min-SNR loss weighting (improves training stability)
+  prediction_type: "epsilon"  # "epsilon" or "v_prediction"

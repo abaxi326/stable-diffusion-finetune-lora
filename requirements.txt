@@ -1,0 +1,12 @@
+torch>=2.3.0
+torchvision
+diffusers>=0.27.0
+transformers>=4.40.0
+accelerate>=0.29.0
+xformers>=0.0.25
+bitsandbytes>=0.43.0
+safetensors>=0.4.0
+Pillow>=10.0.0
+pyyaml>=6.0
+tqdm>=4.66.0
+wandb
